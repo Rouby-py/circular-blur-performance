@@ -1,0 +1,7 @@
+input,width,height,radius_px,fnv1a64_rgb,comparison
+data/validation-small.jpg,17,13,7,672446f500c848e2,Java and C++/MPI checksums agree; OpenCL equals C++ pixel for pixel
+data/input.jpg,4289,4288,7,a44d3a5f2542b1e5,Recorded full-image Java and C++/MPI checksums; OpenCL equals C++ pixel for pixel
+data/validation-small.jpg,17,13,11,39b103f71e115f24,Java and C++/MPI checksums agree; OpenCL equals C++ pixel for pixel
+data/input.jpg,4289,4288,11,10b0a03ee6852ac4,Recorded full-image Java and C++/MPI checksums; OpenCL equals C++ pixel for pixel
+data/validation-small.jpg,17,13,15,ed0d968b5e2640dd,Java and C++/MPI checksums agree; OpenCL equals C++ pixel for pixel
+data/input.jpg,4289,4288,15,9f2f3db176178563,Recorded full-image Java and C++/MPI checksums; OpenCL equals C++ pixel for pixel
