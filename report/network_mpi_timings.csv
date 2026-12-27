@@ -1,10 +1,10 @@
-radius_px,total_ranks,host_a_ranks,host_b_ranks,trial_1_ms,trial_2_ms,trial_3_ms,rgb_checksum,host_a,host_b,link,notes
-7,2,1,1,,,,,,,,
-7,4,2,2,,,,,,,,
-7,8,4,4,,,,,,,,
-11,2,1,1,,,,,,,,
-11,4,2,2,,,,,,,,
-11,8,4,4,,,,,,,,
-15,2,1,1,,,,,,,,
-15,4,2,2,,,,,,,,
-15,8,4,4,,,,,,,,
+radius_px,total_ranks,host_a_ranks,host_b_ranks,estimation_basis,local_mpi_median_ms,est_compute_ms,est_intra_node_ms,est_network_1gbps_ms,approx_total_1gbps_ms,speedup_vs_cpp_1gbps,speedup_vs_java_1gbps,efficiency_1gbps,karp_flatt_1gbps,est_network_10gbps_ms,approx_total_10gbps_ms,speedup_vs_cpp_10gbps,efficiency_10gbps,delta_vs_local_1gbps_ms,delta_vs_java8_1gbps_ms
+7,2,1,1,MODELED (not physical 2-host trial): local_p2_compute_max_ms + Hockney 1 Gbps LAN,1372.211000,1160.994000,20.078000,754.368582,1935.440582,1.211441,2.931120,0.605721,0.650926,75.836858,1256.908858,1.865428,0.932714,563.229582,695.334582
+7,4,2,2,MODELED (not physical 2-host trial): local_p4_compute_max_ms + Hockney 1 Gbps LAN,684.398000,800.039000,32.077000,754.368582,1586.484582,1.477905,3.575836,0.369476,0.568845,75.836858,907.952858,2.582373,0.645593,902.086582,346.378582
+7,8,4,4,"MODELED (not physical 2-host trial): 0.5 * local_p4_compute_max_ms (4 ranks/host, no 6-core SMT contention) + Hockney 1 Gbps LAN",589.702000,400.019500,66.447500,754.368582,1220.835582,1.920548,4.646825,0.240068,0.452211,75.836858,542.303858,4.323541,0.540443,631.133582,-19.270418
+11,2,1,1,MODELED (not physical 2-host trial): local_p2_compute_max_ms + Hockney 1 Gbps LAN,2776.912000,2489.663000,22.603000,754.368582,3266.634582,1.558007,4.090220,0.779004,0.283691,75.836858,2588.102858,1.966476,0.983238,489.722582,794.042582
+11,4,2,2,MODELED (not physical 2-host trial): local_p4_compute_max_ms + Hockney 1 Gbps LAN,1861.209000,1653.430000,40.402000,754.368582,2448.200582,2.078850,5.457582,0.519712,0.308047,75.836858,1769.668858,2.875928,0.718982,586.991582,-24.391418
+11,8,4,4,"MODELED (not physical 2-host trial): 0.5 * local_p4_compute_max_ms (4 ranks/host, no 6-core SMT contention) + Hockney 1 Gbps LAN",1169.467000,826.715000,61.392500,754.368582,1642.476082,3.098639,8.134825,0.387330,0.225968,75.836858,963.944358,5.279808,0.659976,473.009082,-830.115918
+15,2,1,1,MODELED (not physical 2-host trial): local_p2_compute_max_ms + Hockney 1 Gbps LAN,4375.908000,4236.858000,21.181000,754.368582,5012.407582,1.695574,4.996737,0.847787,0.179541,75.836858,4333.875858,1.961041,0.980521,636.499582,-148.005418
+15,4,2,2,MODELED (not physical 2-host trial): local_p4_compute_max_ms + Hockney 1 Gbps LAN,3107.439000,2887.603000,45.741000,754.368582,3687.712582,2.304656,6.791658,0.576164,0.245206,75.836858,3009.180858,2.824327,0.706082,580.273582,-1472.700418
+15,8,4,4,"MODELED (not physical 2-host trial): 0.5 * local_p4_compute_max_ms (4 ranks/host, no 6-core SMT contention) + Hockney 1 Gbps LAN",2088.023000,1443.801500,58.287500,754.368582,2256.457582,3.766483,11.099558,0.470810,0.160571,75.836858,1577.925858,5.386128,0.673266,168.434582,-2903.955418

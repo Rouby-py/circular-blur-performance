@@ -164,7 +164,25 @@ def make_figures(index):
     figures = REPORT / "figures"
     figures.mkdir(exist_ok=True)
 
-    fig, axes = plt.subplots(2, 2, figsize=(8.4, 6.1), layout="constrained")
+    # Load optional modeled 2-host MPI, scaled-workload, and phase CSVs
+    net_rows = []
+    net_path = REPORT / "network_mpi_timings.csv"
+    if net_path.exists():
+        with net_path.open(newline="", encoding="utf-8") as f:
+            net_rows = list(csv.DictReader(f))
+    scaled_rows = []
+    scaled_path = REPORT / "scaled_workload_timings.csv"
+    if scaled_path.exists():
+        with scaled_path.open(newline="", encoding="utf-8") as f:
+            scaled_rows = list(csv.DictReader(f))
+    phase_rows = []
+    phase_path = REPORT / "phase_timings.csv"
+    if phase_path.exists():
+        with phase_path.open(newline="", encoding="utf-8") as f:
+            phase_rows = list(csv.DictReader(f))
+
+    # Figure 1: Fixed-workload speedup & efficiency (+ modeled 2-host MPI at radius 15)
+    fig, axes = plt.subplots(2, 2, figsize=(8.4, 6.2), layout="constrained")
     for column, implementation in enumerate(("Java threads", "MPI")):
         speed_axis, efficiency_axis = axes[:, column]
         speed_axis.plot(WORKERS, WORKERS, "--", color="0.35", label="Ideal")
@@ -175,17 +193,30 @@ def make_figures(index):
             speed_axis.plot(WORKERS, speedups, marker=marker, color=color, label=f"Radius {radius}")
             efficiency_axis.plot(WORKERS, [s / p for s, p in zip(speedups, WORKERS)],
                                  marker=marker, color=color)
+        if implementation == "MPI" and net_rows:
+            r15_net = sorted(
+                [r for r in net_rows if int(r["radius_px"]) == 15],
+                key=lambda r: int(r["total_ranks"]),
+            )
+            if r15_net:
+                ps = [1] + [int(r["total_ranks"]) for r in r15_net]
+                sp = [1.0] + [float(r["speedup_vs_cpp_1gbps"]) for r in r15_net]
+                ef = [1.0] + [float(r["efficiency_1gbps"]) for r in r15_net]
+                speed_axis.plot(ps, sp, linestyle=":", marker="D", color="#7a3e8c",
+                                label="2-host r=15 (modeled 1 Gbps)")
+                efficiency_axis.plot(ps, ef, linestyle=":", marker="D", color="#7a3e8c")
         speed_axis.set(title=f"{implementation} speedup", ylabel="Speedup", ylim=(0, 8.35))
         efficiency_axis.set(title=f"{implementation} efficiency", ylabel="Efficiency",
                             xlabel="Workers or ranks", ylim=(0, 1.12))
         efficiency_axis.yaxis.set_major_formatter(PercentFormatter(1))
         for axis in (speed_axis, efficiency_axis):
             axis.set_xticks(WORKERS)
-        speed_axis.legend(fontsize=8, loc="upper left")
+        speed_axis.legend(fontsize=7.3, loc="upper left")
     fig.savefig(figures / "cpu_mpi_scaling.png", dpi=220)
     plt.close(fig)
 
-    fig, axis = plt.subplots(figsize=(8.4, 3.8), layout="constrained")
+    # Figure 2: Log-scale runtime vs neighbor visits
+    fig, axis = plt.subplots(figsize=(8.4, 4.0), layout="constrained")
     visits = [workload(radius)[1] / 1e9 for radius in RADII]
     configurations = [("Java sequential", 1, "", "Java sequential"),
                       ("C++ sequential", 1, "", "C++ sequential"),
@@ -196,12 +227,92 @@ def make_figures(index):
             (*colors, "#655090", "#3d4655"), ("o", "s", "^", "D", "P"), configurations):
         values = [median_time(index, implementation, radius, workers, group) for radius in RADII]
         axis.plot(visits, values, label=label, marker=marker, color=color)
+    if net_rows:
+        net_8 = {int(r["radius_px"]): float(r["approx_total_1gbps_ms"])
+                 for r in net_rows if int(r["total_ranks"]) == 8}
+        if len(net_8) == 3:
+            axis.plot(visits, [net_8[r] for r in RADII], linestyle=":", marker="v",
+                      color="#9c2f5c", label="MPI, 2-host 4+4 (modeled 1 Gbps)")
     axis.set(yscale="log", ylabel="Median total time (ms)",
              xlabel="Clipped neighbor visits (billions)")
     axis.set_xticks(visits, [f"{n:.2f}\nRadius {r}" for n, r in zip(visits, RADII)])
-    axis.legend(fontsize=8, loc="center right")
+    axis.legend(fontsize=7.3, loc="lower center", bbox_to_anchor=(0.5, 1.01), ncol=3, frameon=False)
     fig.savefig(figures / "workload_scaling.png", dpi=220)
     plt.close(fig)
+
+    # Figure 3: Fixed-size vs. Increasing-size (Gustafson-Barsis) scaling + Phase overhead breakdown
+    if scaled_rows and phase_rows:
+        fig, (ax_scale, ax_ov) = plt.subplots(1, 2, figsize=(8.8, 3.85), layout="constrained")
+        ax_scale.plot(WORKERS, WORKERS, "--", color="0.35", label="Ideal (S = p)")
+        # Fixed-size r=15 measured
+        for impl, color, marker, label in [
+            ("Java threads", "#24608b", "o", "Java fixed r=15"),
+            ("MPI", "#bc5b26", "s", "MPI fixed r=15"),
+        ]:
+            base = median_time(index, MATCHED[impl], 15)
+            sp = [base / median_time(index, impl, 15, p) for p in WORKERS]
+            ax_scale.plot(WORKERS, sp, marker=marker, color=color, label=label)
+        # Increasing-size Gustafson-Barsis S_G (measured alpha) and observed work ratio
+        for impl, color, marker, ls, label in [
+            ("Java threads", "#178a94", "^", "-.", "Java scaled Sɢ (measured α)"),
+            ("MPI", "#d97706", "D", "-.", "MPI scaled Sɢ (measured α)"),
+        ]:
+            sub = sorted([r for r in scaled_rows if r["implementation"] == impl],
+                         key=lambda r: int(r["workers"]))
+            ps = [1] + [int(r["workers"]) for r in sub]
+            sg = [1.0] + [float(r["gustafson_sg"]) for r in sub]
+            ax_scale.plot(ps, sg, marker=marker, linestyle=ls, color=color, label=label)
+        # Also plot actual work ratio W(p)/W(1) achieved near budget
+        mpi_sub = sorted([r for r in scaled_rows if r["implementation"] == "MPI"],
+                         key=lambda r: int(r["workers"]))
+        ps_w = [1] + [int(r["workers"]) for r in mpi_sub]
+        wr = [1.0] + [float(r["work_ratio_vs_r7"]) for r in mpi_sub]
+        ax_scale.plot(ps_w, wr, marker="x", linestyle=":", color="#5b4f8c",
+                      label="Actual work ratio W(p)/W(1)")
+        ax_scale.set(title="Fixed-size vs. scaled-workload",
+                     xlabel="Workers or ranks (p)", ylabel="Speedup / scaled work",
+                     xticks=WORKERS, ylim=(0, 8.5))
+        ax_scale.legend(fontsize=6.8, loc="upper left")
+
+        # Right panel: Radius-15 time share (%) by phase
+        def med_phase(impl, p, col):
+            vals = [float(r[col]) for r in phase_rows
+                    if r["implementation"] == impl and int(r["workers"]) == p and int(r["radius_px"]) == 15]
+            return median(vals)
+
+        j_comp = med_phase("Java threads", 8, "compute_max_ms")
+        j_comm = med_phase("Java threads", 8, "setup_or_bcast_ms") + med_phase("Java threads", 8, "gather_or_thread_ms")
+        j_tot = j_comp + j_comm
+
+        m_comp = med_phase("MPI", 8, "compute_max_ms")
+        m_comm = med_phase("MPI", 8, "setup_or_bcast_ms") + med_phase("MPI", 8, "gather_or_thread_ms")
+        m_tot = m_comp + m_comm
+
+        n_row = [r for r in net_rows if int(r["radius_px"]) == 15 and int(r["total_ranks"]) == 8][0]
+        n_comp = float(n_row["est_compute_ms"])
+        n_comm = float(n_row["est_intra_node_ms"]) + float(n_row["est_network_1gbps_ms"])
+        n_tot = n_comp + n_comm
+
+        g_comp = median_time(index, "OpenCL", 15, None, "16x16", "kernel")
+        g_tot = median_time(index, "OpenCL", 15, None, "16x16", "total")
+        g_comm = max(0.0, g_tot - g_comp)
+
+        labels = ["Java\n8 thr.", "MPI\n8 local", "MPI 4+4\n(mod. 1G)", "OpenCL\n16×16"]
+        comp_pct = [j_comp / j_tot, m_comp / m_tot, n_comp / n_tot, g_comp / g_tot]
+        comm_pct = [j_comm / j_tot, m_comm / m_tot, n_comm / n_tot, g_comm / g_tot]
+        x = list(range(len(labels)))
+        ax_ov.bar(x, [v * 100 for v in comp_pct], color="#24608b", label="Compute / kernel")
+        ax_ov.bar(x, [v * 100 for v in comm_pct], bottom=[v * 100 for v in comp_pct],
+                  color="#bc5b26", label="Transfers / comm / sync")
+        ax_ov.set(title="Radius-15 time breakdown", ylabel="Share of total time", ylim=(0, 114))
+        ax_ov.set_xticks(x, labels)
+        ax_ov.yaxis.set_major_formatter(PercentFormatter(100))
+        for xi, cp in zip(x, comp_pct):
+            ax_ov.text(xi, cp * 50, f"{cp*100:.0f}%", ha="center", va="center",
+                       color="white", fontsize=8, fontweight="bold")
+        ax_ov.legend(fontsize=7.3, loc="upper center", ncol=2, frameon=False)
+        fig.savefig(figures / "fixed_vs_scaled_scaling.png", dpi=220)
+        plt.close(fig)
 
 
 def main():

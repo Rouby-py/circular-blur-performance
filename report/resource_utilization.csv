@@ -1,0 +1,6 @@
+workload,metric_type,wall_sec,cpu_sec,effective_cores,pct_12_logical,pct_6_physical,notes
+Java 1 thread (r=15),CPU (TotalProcessorTime / Wall),18.356000,18.516000,1.010000,8.400000,16.800000,Peak matching OS processes observed: 2
+Java 8 threads (r=15),CPU (TotalProcessorTime / Wall),6.156000,26.203000,4.260000,35.500000,70.900000,Peak matching OS processes observed: 2
+MPI 8 local ranks (r=15),CPU (TotalProcessorTime / Wall),5.432000,38.109000,7.020000,58.500000,116.900000,Peak matching OS processes observed: 8
+C++ sequential (r=15),CPU (TotalProcessorTime / Wall),63.533000,63.234000,1.000000,8.300000,16.600000,Peak matching OS processes observed: 1
+"OpenCL 16x16 (r=15, 150-iter burst)",GPU WDDM Engine Counter + OpenCL Event Profiling,5.029000,,,,,WDDM engtype_Compute: 0.00-3.30% (engtype_3D: 0.02-0.53%) because AMD OpenCL PAL driver bypasses standard WDDM compute-engine reporting; burst per-iter time 33.528 ms vs single-run kernel 32.837 ms (~98% queue duty cycle).
